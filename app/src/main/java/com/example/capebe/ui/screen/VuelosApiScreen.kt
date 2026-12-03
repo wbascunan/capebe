@@ -1,20 +1,30 @@
 package com.example.capebe.ui.screen
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 import com.example.capebe.model.VueloApiModel
+import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Header
 import com.example.capebe.ui.components.Footer
+import com.example.capebe.ui.components.InfoLine
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SectionHeader
 import com.example.capebe.ui.viewmodel.VueloApiViewModel
 
 @Composable
@@ -34,225 +44,198 @@ fun VuelosApiScreen(
     var final by remember { mutableStateOf("") }
     var aviso by remember { mutableStateOf("") }
 
-    val azul = Color(0xFF17324D)
-
     // Cargar vuelos al abrir la pantalla.
     LaunchedEffect(Unit) {
         vm.cargar()
     }
 
     Scaffold(
-        topBar = { Header(title = "CAPEBE") },
+        topBar = { Header(title = "VUELOS", onBack = onVolver) },
         bottomBar = { Footer() }
     ) { padding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        ScreenContent(padding) {
 
-            OutlinedButton(onClick = onVolver) {
-                Text("← Volver al panel")
-            }
-
-            Text(
-                text = "Gestión de vuelos",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+            ScreenTitle(
+                title = "Gestión de vuelos",
+                subtitle = "Registro conectado a Spring Boot"
             )
 
-            Text(
-                text = "Registro conectado a Spring Boot",
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
+            SectionCard(title = "Nuevo vuelo") {
 
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFF2F5FA)
+                Text(
+                    "Datos de la aeronave",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
 
-                    Text(
-                        "Datos de la aeronave",
-                        fontWeight = FontWeight.Bold
-                    )
+                OutlinedTextField(
+                    value = matricula,
+                    onValueChange = { matricula = it },
+                    label = { Text("Matrícula (CC-ABC)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    OutlinedTextField(
-                        value = matricula,
-                        onValueChange = { matricula = it },
-                        label = { Text("Matrícula (CC-ABC)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                OutlinedTextField(
+                    value = modelo,
+                    onValueChange = { modelo = it },
+                    label = { Text("Modelo (Cessna 172)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    OutlinedTextField(
-                        value = modelo,
-                        onValueChange = { modelo = it },
-                        label = { Text("Modelo (Cessna 172)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                    Text(
-                        "Datos de la operación",
-                        fontWeight = FontWeight.Bold
-                    )
+                Text(
+                    "Datos de la operación",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-                    OutlinedTextField(
-                        value = piloto,
-                        onValueChange = { piloto = it },
-                        label = { Text("Piloto") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                OutlinedTextField(
+                    value = piloto,
+                    onValueChange = { piloto = it },
+                    label = { Text("Piloto") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    OutlinedTextField(
-                        value = tripulantes,
-                        onValueChange = { tripulantes = it },
-                        label = { Text("Cantidad de tripulantes") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                OutlinedTextField(
+                    value = tripulantes,
+                    onValueChange = { tripulantes = it },
+                    label = { Text("Cantidad de tripulantes") },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    Text(
-                        "Lecturas del horómetro",
-                        fontWeight = FontWeight.Bold
-                    )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+                Text(
+                    "Lecturas del horómetro",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = inicial,
                         onValueChange = { inicial = it },
-                        label = { Text("Horómetro inicial") },
+                        label = { Text("Inicial") },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal
+                        ),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f)
                     )
 
                     OutlinedTextField(
                         value = final,
                         onValueChange = { final = it },
-                        label = { Text("Horómetro final") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Button(
-                        enabled = !guardando,
-                        onClick = {
-
-                            val trip = tripulantes.toIntOrNull()
-                            val ini = inicial.replace(",", ".")
-                                .toDoubleOrNull()
-                            val fin = final.replace(",", ".")
-                                .toDoubleOrNull()
-
-                            if (matricula.isBlank() ||
-                                modelo.isBlank() ||
-                                piloto.isBlank() ||
-                                trip == null || trip <= 0 ||
-                                ini == null || fin == null ||
-                                !ini.isFinite() || !fin.isFinite() ||
-                                ini < 0 || fin <= ini) {
-
-                                aviso = "Revisa los datos del vuelo"
-
-                            } else {
-
-                                aviso = ""
-
-                                vm.crear(
-                                    VueloApiModel(
-                                        matricula = matricula.trim(),
-                                        modelo = modelo.trim(),
-                                        piloto = piloto.trim(),
-                                        tripulantes = trip,
-                                        horometroInicial = ini,
-                                        horometroFinal = fin
-                                    )
-                                ) {
-                                    matricula = ""
-                                    modelo = ""
-                                    piloto = ""
-                                    tripulantes = ""
-                                    inicial = ""
-                                    final = ""
-
-                                    aviso = "Vuelo registrado"
-                                }
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = azul
+                        label = { Text("Final") },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal
                         ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (guardando) "Guardando..."
-                            else "Registrar vuelo"
-                        )
-                    }
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-            }
 
-            if (aviso.isNotEmpty()) {
-                Text(aviso, color = Color(0xFF2E7D32))
+                if (aviso.isNotEmpty()) {
+                    MessageBanner(
+                        text = aviso,
+                        type = if (aviso == "Vuelo registrado")
+                            MessageType.Success else MessageType.Error
+                    )
+                }
+
+                PrimaryButton(
+                    text = if (guardando) "Guardando..." else "Registrar vuelo",
+                    icon = Icons.Filled.Add,
+                    enabled = !guardando,
+                    onClick = {
+
+                        val trip = tripulantes.toIntOrNull()
+                        val ini = inicial.replace(",", ".")
+                            .toDoubleOrNull()
+                        val fin = final.replace(",", ".")
+                            .toDoubleOrNull()
+
+                        if (matricula.isBlank() ||
+                            modelo.isBlank() ||
+                            piloto.isBlank() ||
+                            trip == null || trip <= 0 ||
+                            ini == null || fin == null ||
+                            !ini.isFinite() || !fin.isFinite() ||
+                            ini < 0 || fin <= ini) {
+
+                            aviso = "Revisa los datos del vuelo"
+
+                        } else {
+
+                            aviso = ""
+
+                            vm.crear(
+                                VueloApiModel(
+                                    matricula = matricula.trim(),
+                                    modelo = modelo.trim(),
+                                    piloto = piloto.trim(),
+                                    tripulantes = trip,
+                                    horometroInicial = ini,
+                                    horometroFinal = fin
+                                )
+                            ) {
+                                matricula = ""
+                                modelo = ""
+                                piloto = ""
+                                tripulantes = ""
+                                inicial = ""
+                                final = ""
+
+                                aviso = "Vuelo registrado"
+                            }
+                        }
+                    }
+                )
             }
 
             if (error != null) {
-                Text(
-                    error ?: "",
-                    color = MaterialTheme.colorScheme.error
-                )
+                MessageBanner(text = error ?: "", type = MessageType.Error)
             }
 
-            Text(
-                "Vuelos registrados",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            SectionHeader(
+                title = "Vuelos registrados",
+                subtitle = "Total en PostgreSQL: ${vuelos.size}",
+                action = { RefreshAction(onClick = { vm.cargar() }) }
             )
 
-            Button(
-                onClick = { vm.cargar() },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF5F6368)
-                )
-            ) {
-                Text("Actualizar vuelos")
+            if (vuelos.isEmpty()) {
+                EmptyState("No hay vuelos registrados.")
             }
 
-            Text("Total en PostgreSQL: ${vuelos.size}")
-
-            vuelos.forEach { vuelo ->
-
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                vuelos.forEach { vuelo ->
+                    SectionCard(
+                        title = vuelo.matricula,
+                        subtitle = vuelo.modelo
                     ) {
-
-                        Text(
-                            "${vuelo.matricula} - ${vuelo.modelo}",
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text("Piloto: ${vuelo.piloto}")
-                        Text("Tripulantes: ${vuelo.tripulantes}")
-
-                        Text(
-                            "Horómetro: ${vuelo.horometroInicial} - " +
-                                    "${vuelo.horometroFinal}"
-                        )
-
-                        vuelo.horasVueloConsumidas?.let {
-                            Text("Horas consumidas: $it h")
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            InfoLine("Piloto", vuelo.piloto)
+                            InfoLine("Tripulantes", "${vuelo.tripulantes}")
+                            InfoLine(
+                                "Horómetro",
+                                "${vuelo.horometroInicial} → ${vuelo.horometroFinal}"
+                            )
+                            vuelo.horasVueloConsumidas?.let {
+                                InfoLine(
+                                    "Horas consumidas",
+                                    "$it h",
+                                    valueColor = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }

@@ -3,21 +3,25 @@ package com.example.capebe.ui.screen
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -25,6 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
 import com.example.capebe.ui.viewmodel.LoginViewModel
 
 @Composable
@@ -49,102 +58,97 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
         ) {
 
-            Text(
-                "L o g i n",
-                style = MaterialTheme.typography.headlineMedium
+            ScreenTitle(
+                title = "Iniciar sesión",
+                subtitle = "Ingresa con tu cuenta para continuar."
             )
 
-            Spacer(
-                modifier = Modifier.height(24.dp)
-            )
+            SectionCard {
 
-            OutlinedTextField(
-                value = state.email,
-                onValueChange = {
-                    viewModel.onEmailChanged(it)
-                },
-                label = {
-                    Text("Correo Electrónico")
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            OutlinedTextField(
-                value = state.password,
-                onValueChange = {
-                    viewModel.onPasswordChanged(it)
-                },
-                label = {
-                    Text("Contraseña")
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (viewModel.errorMessage != null) {
-
-                Spacer(
-                    modifier = Modifier.height(8.dp)
+                OutlinedTextField(
+                    value = state.email,
+                    onValueChange = {
+                        viewModel.onEmailChanged(it)
+                    },
+                    label = {
+                        Text("Correo Electrónico")
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Filled.Email, contentDescription = null)
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                Text(
-                    text = viewModel.errorMessage!!,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodyMedium
+                OutlinedTextField(
+                    value = state.password,
+                    onValueChange = {
+                        viewModel.onPasswordChanged(it)
+                    },
+                    label = {
+                        Text("Contraseña")
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Filled.Lock, contentDescription = null)
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
-            }
 
-            Spacer(
-                modifier = Modifier.height(24.dp)
-            )
+                if (viewModel.errorMessage != null) {
+                    MessageBanner(
+                        text = viewModel.errorMessage!!,
+                        type = MessageType.Error
+                    )
+                }
 
-            Button(
-                onClick = {
+                PrimaryButton(
+                    text = "Ingresar",
+                    onClick = {
 
-                    viewModel.onLoginClick(context) { nombre, rol ->
+                        viewModel.onLoginClick(context) { nombre, rol ->
 
-                        Toast.makeText(
-                            context,
-                            "¡Bienvenido de nuevo!",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                            Toast.makeText(
+                                context,
+                                "¡Bienvenido de nuevo!",
+                                Toast.LENGTH_SHORT
+                            ).show()
 
-                        onLoginSuccess(nombre, rol)
+                            onLoginSuccess(nombre, rol)
+                        }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "Ingresar")
+                )
             }
 
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-
-            Button(
-                onClick = {
-                    onNavigateToRegister()
-                },
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "Ir a Registro")
+                Text(
+                    text = "¿No tienes cuenta?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(
+                    onClick = {
+                        onNavigateToRegister()
+                    }
+                ) {
+                    Text(text = "Regístrate")
+                }
             }
         }
     }

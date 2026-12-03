@@ -1,28 +1,28 @@
 package com.example.capebe.ui.screen
 
 import android.widget.Toast
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.InfoLine
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SectionHeader
+import com.example.capebe.ui.components.SelectableOption
 import com.example.capebe.ui.viewmodel.AsignacionViewModel
 
 @Composable
@@ -45,199 +45,82 @@ fun AsignacionScreen(
 
     Scaffold(
         topBar = {
-            Header(title = "ASIGNAR PASAJERO")
+            Header(title = "ASIGNAR PASAJERO", onBack = onNavigateToVuelos)
         },
         bottomBar = {
             Footer()
         }
     ) { innerPadding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(20.dp)
-        ) {
+        ScreenContent(innerPadding) {
 
-            Text(
-                text = "Asignación de vuelo",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+            ScreenTitle(
+                title = "Asignación de vuelo",
+                subtitle = "Selecciona el pasajero y el vuelo al que será asignado."
             )
 
-            Text(
-                text = "Selecciona el pasajero y el vuelo al que será asignado.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
+            SectionHeader(
+                title = "Datos disponibles",
+                action = {
+                    RefreshAction(
+                        onClick = {
+                            viewModel.cargarDatos(context)
+                        },
+                        text = if (viewModel.datosCargados) "Actualizar" else "Cargar"
+                    )
+                }
             )
 
-            Spacer(
-                modifier = Modifier.height(18.dp)
-            )
-
-            Button(
-                onClick = {
-                    viewModel.cargarDatos(context)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF5F6368)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text =
-                        if (viewModel.datosCargados) {
-                            "Actualizar Datos"
-                        } else {
-                            "Cargar Pasajeros y Vuelos"
-                        }
-                )
+            if (!viewModel.datosCargados) {
+                EmptyState("Carga los pasajeros y vuelos para comenzar.")
             }
 
             if (viewModel.datosCargados) {
 
-                Spacer(
-                    modifier = Modifier.height(22.dp)
-                )
-
-                Text(
-                    text = "1. Selecciona un pasajero",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Elige quién participará en el vuelo.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
-                )
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-                if (viewModel.pasajeros.isEmpty()) {
-
-                    Text(
-                        text = "No hay pasajeros registrados.",
-                        color = Color.Gray
-                    )
-
-                } else {
-
-                    for (pasajero in viewModel.pasajeros) {
-
-                        val colorPasajero by animateColorAsState(
-                            targetValue =
-                                if (
-                                    state.pasajeroId ==
-                                    pasajero.id
-                                ) {
-                                    Color(0xFF2E7D32)
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                            label = "colorPasajero"
-                        )
-
-                        Button(
-                            onClick = {
-                                viewModel.seleccionarPasajero(
-                                    pasajero.id
-                                )
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorPasajero
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text =
-                                    if (
-                                        state.pasajeroId ==
-                                        pasajero.id
-                                    ) {
-                                        "✓ ${pasajero.nombreCompleto}"
-                                    } else {
-                                        pasajero.nombreCompleto
+                SectionCard(
+                    title = "1. Selecciona un pasajero",
+                    subtitle = "Elige quién participará en el vuelo."
+                ) {
+                    if (viewModel.pasajeros.isEmpty()) {
+                        EmptyState("No hay pasajeros registrados.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (pasajero in viewModel.pasajeros) {
+                                SelectableOption(
+                                    title = pasajero.nombreCompleto,
+                                    selected = state.pasajeroId == pasajero.id,
+                                    onClick = {
+                                        viewModel.seleccionarPasajero(
+                                            pasajero.id
+                                        )
                                     }
-                            )
+                                )
+                            }
                         }
-
-                        Spacer(
-                            modifier = Modifier.height(6.dp)
-                        )
                     }
                 }
 
-                Spacer(
-                    modifier = Modifier.height(20.dp)
-                )
-
-                Text(
-                    text = "2. Selecciona un vuelo",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "Elige la aeronave y operación correspondiente.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
-                )
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-                if (viewModel.vuelos.isEmpty()) {
-
-                    Text(
-                        text = "No hay vuelos registrados.",
-                        color = Color.Gray
-                    )
-
-                } else {
-
-                    for (vuelo in viewModel.vuelos) {
-
-                        val colorVuelo by animateColorAsState(
-                            targetValue =
-                                if (state.vueloId == vuelo.id) {
-                                    Color(0xFF2E7D32)
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                            label = "colorVuelo"
-                        )
-
-                        Button(
-                            onClick = {
-                                viewModel.seleccionarVuelo(
-                                    vuelo.id
-                                )
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorVuelo
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text =
-                                    if (
-                                        state.vueloId ==
-                                        vuelo.id
-                                    ) {
-                                        "✓ ${vuelo.matricula} · ${vuelo.modelo}"
-                                    } else {
-                                        "${vuelo.matricula} · ${vuelo.modelo}"
+                SectionCard(
+                    title = "2. Selecciona un vuelo",
+                    subtitle = "Elige la aeronave y operación correspondiente."
+                ) {
+                    if (viewModel.vuelos.isEmpty()) {
+                        EmptyState("No hay vuelos registrados.")
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (vuelo in viewModel.vuelos) {
+                                SelectableOption(
+                                    title = "${vuelo.matricula} · ${vuelo.modelo}",
+                                    subtitle = "Piloto: ${vuelo.piloto}",
+                                    selected = state.vueloId == vuelo.id,
+                                    onClick = {
+                                        viewModel.seleccionarVuelo(
+                                            vuelo.id
+                                        )
                                     }
-                            )
+                                )
+                            }
                         }
-
-                        Spacer(
-                            modifier = Modifier.height(6.dp)
-                        )
                     }
                 }
             }
@@ -246,56 +129,32 @@ fun AsignacionScreen(
                 pasajeroSeleccionado != null ||
                 vueloSeleccionado != null
             ) {
-
-                Spacer(
-                    modifier = Modifier.height(22.dp)
-                )
-
-                Text(
-                    text = "Resumen de la asignación",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
-
-                if (pasajeroSeleccionado != null) {
-                    Text(
-                        text = "Pasajero: ${pasajeroSeleccionado.nombreCompleto}"
-                    )
-                }
-
-                if (vueloSeleccionado != null) {
-                    Text(
-                        text = "Vuelo: ${vueloSeleccionado.matricula} · ${vueloSeleccionado.modelo}"
-                    )
-
-                    Text(
-                        text = "Piloto: ${vueloSeleccionado.piloto}",
-                        color = Color.Gray
-                    )
+                SectionCard(title = "Resumen de la asignación") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (pasajeroSeleccionado != null) {
+                            InfoLine("Pasajero", pasajeroSeleccionado.nombreCompleto)
+                        }
+                        if (vueloSeleccionado != null) {
+                            InfoLine(
+                                "Vuelo",
+                                "${vueloSeleccionado.matricula} · ${vueloSeleccionado.modelo}"
+                            )
+                            InfoLine("Piloto", vueloSeleccionado.piloto)
+                        }
+                    }
                 }
             }
 
             if (state.errorMessage != null) {
-
-                Spacer(
-                    modifier = Modifier.height(10.dp)
-                )
-
-                Text(
+                MessageBanner(
                     text = state.errorMessage,
-                    color = Color.Red
+                    type = MessageType.Error
                 )
             }
 
-            Spacer(
-                modifier = Modifier.height(18.dp)
-            )
-
-            Button(
+            PrimaryButton(
+                text = "Confirmar Asignación",
+                icon = Icons.Filled.Check,
                 onClick = {
 
                     viewModel.registrarAsignacion(context) {
@@ -308,30 +167,8 @@ fun AsignacionScreen(
 
                         onNavigateToVuelos()
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Confirmar Asignación",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
+                }
             )
-
-            Button(
-                onClick = {
-                    onNavigateToVuelos()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF5F6368)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "← Volver")
-            }
         }
     }
 }

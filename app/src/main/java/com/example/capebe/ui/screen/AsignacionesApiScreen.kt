@@ -1,20 +1,28 @@
 package com.example.capebe.ui.screen
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 import com.example.capebe.model.AsignacionApiModel
+import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Header
 import com.example.capebe.ui.components.Footer
+import com.example.capebe.ui.components.InfoLine
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SectionHeader
+import com.example.capebe.ui.components.SelectableOption
 import com.example.capebe.ui.viewmodel.AsignacionApiViewModel
 
 @Composable
@@ -39,120 +47,93 @@ fun AsignacionesApiScreen(
         }
     }
 
-
-    val azul = Color(0xFF17324D)
-    val verde = Color(0xFF2E7D32)
-
     // Cargar los datos de los microservicios.
     LaunchedEffect(Unit) {
         vm.cargar()
     }
 
     Scaffold(
-        topBar = { Header(title = "CAPEBE") },
+        topBar = { Header(title = "ASIGNACIONES", onBack = onVolver) },
         bottomBar = { Footer() }
     ) { padding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        ScreenContent(padding) {
 
-            OutlinedButton(onClick = onVolver) {
-                Text("← Volver al panel")
-            }
-
-            Text(
-                "Asignación de pasajeros",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+            ScreenTitle(
+                title = "Asignación de pasajeros",
+                subtitle = "Conectado a Spring Boot y PostgreSQL"
             )
 
-            Text(
-                "Conectado a Spring Boot y PostgreSQL",
-                color = Color.Gray
-            )
-
-            // Seleccionar pasajero.
-            Text(
-                "Seleccionar pasajero",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            if (pasajeros.isEmpty()) {
-                Text("No hay pasajeros disponibles en el backend.")
-            }
-
-            // Mostrar solo pasajeros sin asignacion.
-            if (disponibles.isEmpty()) {
-                Text(
-                    text = if (pasajeros.isEmpty()) {
-                        "No hay pasajeros registrados en PostgreSQL."
-                    } else {
-                        "Todos los pasajeros ya tienen una asignación. " +
-                                "Registra uno nuevo desde Pasajeros Spring Boot."
-                    },
-                    color = Color.Gray
-                )
-            }
-
-            disponibles.forEach { p ->
-                val id = p.id ?: return@forEach
-
-                Button(
-                    onClick = {
-                        pasajeroId = id
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor =
-                            if (pasajeroId == id) verde else azul
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        (if (pasajeroId == id) "✓ " else "") +
-                                p.nombreCompleto
+            // Seleccionar pasajero (solo los que no tienen asignacion).
+            SectionCard(
+                title = "1. Selecciona un pasajero",
+                subtitle = "Solo se muestran pasajeros sin asignación."
+            ) {
+                if (disponibles.isEmpty()) {
+                    EmptyState(
+                        if (pasajeros.isEmpty()) {
+                            "No hay pasajeros registrados en PostgreSQL."
+                        } else {
+                            "Todos los pasajeros ya tienen una asignación. " +
+                                    "Registra uno nuevo desde Pasajeros."
+                        }
                     )
                 }
-            }
 
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    disponibles.forEach { p ->
+                        val id = p.id ?: return@forEach
 
-            // Seleccionar vuelo.
-            Text(
-                "Seleccionar vuelo",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            if (vuelos.isEmpty()) {
-                Text("No hay vuelos disponibles en el backend.")
-            }
-
-            vuelos.forEach { v ->
-                if (v.id != null) {
-                    Button(
-                        onClick = { vueloId = v.id },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor =
-                                if (vueloId == v.id) verde else azul
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            (if (vueloId == v.id) "✓ " else "") +
-                                    "${v.matricula} - ${v.modelo}"
+                        SelectableOption(
+                            title = p.nombreCompleto,
+                            subtitle = "Cédula: ${p.cedulaIdentidad}",
+                            selected = pasajeroId == id,
+                            onClick = {
+                                pasajeroId = id
+                            }
                         )
                     }
                 }
             }
 
+            // Seleccionar vuelo.
+            SectionCard(
+                title = "2. Selecciona un vuelo"
+            ) {
+                if (vuelos.isEmpty()) {
+                    EmptyState("No hay vuelos disponibles en el backend.")
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    vuelos.forEach { v ->
+                        if (v.id != null) {
+                            SelectableOption(
+                                title = "${v.matricula} · ${v.modelo}",
+                                subtitle = "Piloto: ${v.piloto}",
+                                selected = vueloId == v.id,
+                                onClick = { vueloId = v.id }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (aviso.isNotEmpty()) {
+                MessageBanner(
+                    text = aviso,
+                    type = if (aviso == "Asignación registrada")
+                        MessageType.Success else MessageType.Error
+                )
+            }
+
+            if (error != null) {
+                MessageBanner(text = error ?: "", type = MessageType.Error)
+            }
+
             // Registrar asignacion.
-            Button(
+            PrimaryButton(
+                text = if (guardando) "Guardando..." else "Registrar asignación",
+                icon = Icons.Filled.Check,
                 enabled = !guardando,
                 onClick = {
                     val pId = pasajeroId
@@ -174,64 +155,38 @@ fun AsignacionesApiScreen(
                             aviso = "Asignación registrada"
                         }
                     }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = azul
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    if (guardando) "Guardando..."
-                    else "Registrar asignación"
-                )
-            }
-
-            if (aviso.isNotEmpty()) {
-                Text(aviso)
-            }
-
-            if (error != null) {
-                Text(
-                    error ?: "",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-
-            HorizontalDivider()
-
-            Text(
-                "Asignaciones registradas",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                }
             )
 
-            Button(onClick = { vm.cargar() }) {
-                Text("Actualizar")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            SectionHeader(
+                title = "Asignaciones registradas",
+                subtitle = "Total: ${asignaciones.size}",
+                action = { RefreshAction(onClick = { vm.cargar() }) }
+            )
+
+            if (asignaciones.isEmpty()) {
+                EmptyState("Aún no hay asignaciones.")
             }
 
-            Text("Total: ${asignaciones.size}")
-
             // Mostrar nombres en vez de solo ID.
-            asignaciones.forEach { a ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                asignaciones.forEach { a ->
 
-                val nombre = pasajeros
-                    .find { it.id == a.pasajeroId }
-                    ?.nombreCompleto ?: "Pasajero ${a.pasajeroId}"
+                    val nombre = pasajeros
+                        .find { it.id == a.pasajeroId }
+                        ?.nombreCompleto ?: "Pasajero ${a.pasajeroId}"
 
-                val matricula = vuelos
-                    .find { it.id == a.vueloId }
-                    ?.matricula ?: "Vuelo ${a.vueloId}"
+                    val matricula = vuelos
+                        .find { it.id == a.vueloId }
+                        ?.matricula ?: "Vuelo ${a.vueloId}"
 
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(nombre, fontWeight = FontWeight.Bold)
-                        Text("Vuelo: $matricula")
-                        Text("Asignación N° ${a.id}")
+                    SectionCard(title = nombre) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            InfoLine("Vuelo", matricula)
+                            InfoLine("Asignación N°", "${a.id}")
+                        }
                     }
                 }
             }

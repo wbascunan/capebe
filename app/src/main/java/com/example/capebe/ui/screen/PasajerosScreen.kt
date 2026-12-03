@@ -2,26 +2,29 @@ package com.example.capebe.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.InfoLine
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SectionHeader
+import com.example.capebe.ui.components.TagBadge
+import com.example.capebe.ui.theme.ErrorContainer
+import com.example.capebe.ui.theme.SuccessContainer
+import com.example.capebe.ui.theme.SuccessGreen
 import com.example.capebe.ui.viewmodel.GestionPasajerosViewModel
-import androidx.compose.ui.text.font.FontWeight
 
 
 @Composable
@@ -34,125 +37,74 @@ fun PasajerosScreen(
 
     Scaffold(
         topBar = {
-            Header(title = "PASAJEROS")
+            Header(title = "PASAJEROS", onBack = onNavigateToOperador)
         },
         bottomBar = {
             Footer()
         }
     ) { innerPadding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
+        ScreenContent(innerPadding) {
 
-            Text(
-                text = "Pasajeros registrados",
-                style = MaterialTheme.typography.headlineMedium
+            ScreenTitle(
+                title = "Pasajeros",
+                subtitle = "Registra pasajeros y revisa el estado de su consentimiento."
             )
 
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            Button(
-                onClick = {
-                    viewModel.cargarPasajeros(context)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "Actualizar Pasajeros")
-            }
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            if (viewModel.consultaRealizada) {
-
-                if (viewModel.pasajeros.isEmpty()) {
-
-                    Text(
-                        text = "No hay pasajeros registrados."
-                    )
-
-                } else {
-
-                    Text(
-                        text = "Pasajeros registrados: ${viewModel.pasajeros.size}"
-                    )
-
-                    Spacer(
-                        modifier = Modifier.height(12.dp)
-                    )
-
-                    for (pasajero in viewModel.pasajeros) {
-
-                        Text(
-                            text = pasajero.nombreCompleto,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            text = "Cédula: ${pasajero.cedulaIdentidad}",
-                            color = Color.Gray
-                        )
-
-                        Spacer(
-                            modifier = Modifier.height(6.dp)
-                        )
-
-                        Text(
-                            text = "Categoría: ${pasajero.categoria}"
-                        )
-
-                        Text(
-                            text = "Peso verificado: ${pasajero.peso} kg"
-                        )
-
-                        Text(
-                            text = "Consentimiento: ${pasajero.estadoConsentimiento}",
-                            color =
-                                if (pasajero.estadoConsentimiento == "Firmado") {
-                                    Color(0xFF2E7D32)
-                                } else {
-                                    Color.Red
-                                },
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Spacer(
-                            modifier = Modifier.height(22.dp)
-                        )
-                    }
-                }
-            }
-
-            Button(
+            PrimaryButton(
+                text = "Registrar Pasajero",
+                icon = Icons.Filled.Add,
                 onClick = {
                     onNavigateToRegistroPasajero()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "+ Registrar Pasajero")
-            }
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
+                }
             )
 
-            Button(
-                onClick = {
-                    onNavigateToOperador()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = "← Volver")
+            SectionHeader(
+                title = "Pasajeros registrados",
+                subtitle = if (viewModel.consultaRealizada)
+                    "Total: ${viewModel.pasajeros.size}" else null,
+                action = {
+                    RefreshAction(
+                        onClick = {
+                            viewModel.cargarPasajeros(context)
+                        },
+                        text = if (viewModel.consultaRealizada) "Actualizar" else "Cargar"
+                    )
+                }
+            )
+
+            if (!viewModel.consultaRealizada) {
+
+                EmptyState("Carga los pasajeros para ver el listado.")
+
+            } else if (viewModel.pasajeros.isEmpty()) {
+
+                EmptyState("No hay pasajeros registrados.")
+
+            } else {
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (pasajero in viewModel.pasajeros) {
+
+                        val firmado = pasajero.estadoConsentimiento == "Firmado"
+
+                        SectionCard(
+                            title = pasajero.nombreCompleto,
+                            subtitle = "Cédula: ${pasajero.cedulaIdentidad}"
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                InfoLine("Categoría", pasajero.categoria)
+                                InfoLine("Peso verificado", "${pasajero.peso} kg")
+                            }
+                            TagBadge(
+                                text = "Consentimiento: ${pasajero.estadoConsentimiento}",
+                                containerColor = if (firmado) SuccessContainer else ErrorContainer,
+                                contentColor = if (firmado) SuccessGreen
+                                else MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
             }
         }
     }

@@ -2,39 +2,46 @@ package com.example.capebe.ui.screen
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.capebe.model.RolUsuario
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.PrimaryButton
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.ScreenTitle
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SelectableOption
 import com.example.capebe.ui.viewmodel.RegisterViewModel
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import com.example.capebe.model.RolUsuario
 
 @Composable
 fun RegisterScreen(
     onNavigateToLogin: () -> Unit,
+    onNavigateToInicio: () -> Unit = {},
     viewModel: RegisterViewModel = viewModel()
 ) {
     val state = viewModel.uiState
@@ -43,151 +50,120 @@ fun RegisterScreen(
 
     Scaffold(
         topBar = {
-            Header("REGISTRO DE USUARIO")
+            Header("REGISTRO DE USUARIO", onBack = onNavigateToInicio)
         },
         bottomBar = {
             Footer()
         }
     ) { innerPadding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
-        ) {
+        ScreenContent(innerPadding) {
 
-            Text(
-                "R e g i s t r o",
-                style = MaterialTheme.typography.headlineMedium
+            ScreenTitle(
+                title = "Crear cuenta",
+                subtitle = "Completa tus datos para registrarte en CAPEBE."
             )
+
             // Seleccionar el rol que se guardara en Room.
-            Text(
-                text = "Tipo de cuenta",
-                style = MaterialTheme.typography.titleMedium
-            )
+            SectionCard(title = "Tipo de cuenta") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SelectableOption(
+                        title = "Invitado",
+                        selected = viewModel.rol == RolUsuario.INVITADO,
+                        onClick = {
+                            viewModel.onRolChanged(RolUsuario.INVITADO)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SelectableOption(
+                        title = "Colaborador",
+                        selected = viewModel.rol == RolUsuario.COLABORADOR,
+                        onClick = {
+                            viewModel.onRolChanged(RolUsuario.COLABORADOR)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = viewModel.rol == RolUsuario.INVITADO,
-                    onClick = {
-                        viewModel.onRolChanged(RolUsuario.INVITADO)
+            SectionCard(title = "Datos personales") {
+
+                OutlinedTextField(
+                    value = state.name,
+                    onValueChange = {
+                        viewModel.onNameChanged(it)
                     },
-                    label = { Text("Invitado") },
-                    modifier = Modifier.weight(1f)
+                    label = {
+                        Text("Nombre Completo")
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                FilterChip(
-                    selected = viewModel.rol == RolUsuario.COLABORADOR,
-                    onClick = {
-                        viewModel.onRolChanged(RolUsuario.COLABORADOR)
+                OutlinedTextField(
+                    value = state.email,
+                    onValueChange = {
+                        viewModel.onEmailChanged(it)
                     },
-                    label = { Text("Colaborador") },
-                    modifier = Modifier.weight(1f)
+                    label = {
+                        Text("Correo Electrónico")
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            SectionCard(title = "Seguridad") {
 
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
+                OutlinedTextField(
+                    value = state.password,
+                    onValueChange = {
+                        viewModel.onPasswordChanged(it)
+                    },
+                    label = {
+                        Text("Contraseña")
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            OutlinedTextField(
-                value = state.name,
-                onValueChange = {
-                    viewModel.onNameChanged(it)
-                },
-                label = {
-                    Text("Nombre Completo")
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            OutlinedTextField(
-                value = state.email,
-                onValueChange = {
-                    viewModel.onEmailChanged(it)
-                },
-                label = {
-                    Text("Correo Electrónico")
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            OutlinedTextField(
-                value = state.password,
-                onValueChange = {
-                    viewModel.onPasswordChanged(it)
-                },
-                label = {
-                    Text("Contraseña")
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(
-                modifier = Modifier.height(12.dp)
-            )
-
-            OutlinedTextField(
-                value = state.confirmPassword,
-                onValueChange = {
-                    viewModel.onConfirmPasswordChanged(it)
-                },
-                label = {
-                    Text("Repetir Contraseña")
-                },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+                OutlinedTextField(
+                    value = state.confirmPassword,
+                    onValueChange = {
+                        viewModel.onConfirmPasswordChanged(it)
+                    },
+                    label = {
+                        Text("Repetir Contraseña")
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             if (state.errorMessage != null) {
-
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
-
-                Text(
+                MessageBanner(
                     text = state.errorMessage,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodyMedium
+                    type = MessageType.Error
                 )
             }
 
-            Spacer(
-                modifier = Modifier.height(20.dp)
-            )
-
-            Button(
+            PrimaryButton(
+                text = "Registrarse",
                 onClick = {
 
                     viewModel.onRegisterClick(context) {
@@ -200,10 +176,22 @@ fun RegisterScreen(
 
                         onNavigateToLogin()
                     }
+                }
+            )
+
+            TextButton(
+                onClick = {
+                    onNavigateToInicio()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
-                Text(text = "Registrarse")
+                Icon(
+                    imageVector = Icons.Filled.Home,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = "Ir a inicio")
             }
         }
     }

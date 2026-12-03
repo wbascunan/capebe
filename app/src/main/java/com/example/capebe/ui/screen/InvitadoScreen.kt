@@ -1,24 +1,38 @@
 package com.example.capebe.ui.screen
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
+import com.example.capebe.ui.components.Header
+import com.example.capebe.ui.components.InfoLine
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
+import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.ScreenContent
+import com.example.capebe.ui.components.SectionCard
+import com.example.capebe.ui.components.SectionHeader
 import com.example.capebe.ui.viewmodel.VueloApiViewModel
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun InvitadoScreen(
@@ -39,108 +53,57 @@ fun InvitadoScreen(
         bottomBar = { Footer() }
     ) { padding ->
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        ScreenContent(padding) {
 
             // Identificacion del usuario invitado.
-            Text(
-                text = "Bienvenido, $nombreUsuario",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+            WelcomeCard(
+                nombreUsuario = nombreUsuario,
+                rol = "INVITADO",
+                descripcion = "Bienvenido al Club Aéreo CAPEBE",
+                onCerrarSesion = onCerrarSesion
             )
 
-            Surface(
-                color = Color(0xFFE1EBF5),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    text = "INVITADO",
-                    modifier = Modifier.padding(
-                        horizontal = 12.dp,
-                        vertical = 6.dp
-                    ),
-                    color = Color(0xFF17324D),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Text(
-                text = "Modo consulta: puedes ver vuelos, " +
-                        "pero no registrar operaciones.",
-                style = MaterialTheme.typography.bodyMedium
+            MessageBanner(
+                text = "Modo consulta: puedes ver vuelos, pero no registrar operaciones."
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Panel de invitado",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+            SectionHeader(
+                title = "Vuelos disponibles",
+                subtitle = "${vuelos.size} vuelos para consulta",
+                action = { RefreshAction(onClick = { vm.cargar() }) }
             )
-
-            Text(
-                text = "Bienvenido al Club Aéreo CAPEBE.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Text(
-                text = "Puedes consultar los vuelos registrados.",
-                color = Color.Gray
-            )
-
-            HorizontalDivider()
-
-            Text(
-                text = "Vuelos disponibles para consulta",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Button(
-                onClick = { vm.cargar() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Actualizar vuelos")
-            }
 
             if (error != null) {
-                Text(
-                    text = error ?: "",
-                    color = MaterialTheme.colorScheme.error
-                )
+                MessageBanner(text = error ?: "", type = MessageType.Error)
             }
 
             if (vuelos.isEmpty() && error == null) {
-                Text("No hay vuelos para mostrar.")
+                EmptyState("No hay vuelos para mostrar.")
             }
-// Consulta de vuelos sin permitir modificaciones.
-            vuelos.forEach { vuelo ->
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+
+            // Consulta de vuelos sin permitir modificaciones.
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                vuelos.forEach { vuelo ->
+                    SectionCard(
+                        title = vuelo.matricula,
+                        subtitle = vuelo.modelo
                     ) {
-                        Text(
-                            text = "${vuelo.matricula} - ${vuelo.modelo}",
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text("Piloto: ${vuelo.piloto}")
-                        Text("Tripulantes: ${vuelo.tripulantes}")
-
-                        vuelo.horasVueloConsumidas?.let { horas ->
-                            Text("Horas de vuelo: $horas")
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            InfoLine("Piloto", vuelo.piloto)
+                            InfoLine("Tripulantes", "${vuelo.tripulantes}")
+                            vuelo.horasVueloConsumidas?.let { horas ->
+                                InfoLine(
+                                    "Horas de vuelo",
+                                    "$horas h",
+                                    valueColor = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
 
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                         // Recurso nativo: compartir informacion del vuelo.
-                        Button(
+                        TextButton(
                             onClick = {
                                 val mensaje = """
                                     Club Aéreo CAPEBE
@@ -159,23 +122,18 @@ fun InvitadoScreen(
                                         "Compartir información del vuelo"
                                     )
                                 )
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                            }
                         ) {
+                            Icon(
+                                imageVector = Icons.Filled.Share,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text("Compartir vuelo")
                         }
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Salir de la sesion local.
-            OutlinedButton(
-                onClick = onCerrarSesion,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Cerrar sesión")
             }
         }
     }

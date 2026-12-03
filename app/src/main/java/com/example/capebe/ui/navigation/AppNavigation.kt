@@ -97,6 +97,14 @@ fun AppNavigation() {
             RegisterScreen(
                 onNavigateToLogin = {
                     navController.navigate(Routes.LOGIN)
+                },
+                onNavigateToInicio = {
+                    navController.navigate(Routes.INICIO) {
+                        popUpTo(Routes.INICIO) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
                 }
             )
         }
