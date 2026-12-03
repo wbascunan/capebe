@@ -13,6 +13,3 @@
 .externalNativeBuild
 .cxx
 local.properties
-
-# Contraseñas del keystore de firma
-keystore.properties
