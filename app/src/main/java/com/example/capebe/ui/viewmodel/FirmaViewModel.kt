@@ -7,12 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitPasajero
+import com.example.capebe.data.repository.PasajeroRepository
 import com.example.capebe.model.FirmaCodec
 import com.example.capebe.model.PasajeroPendiente
 import kotlinx.coroutines.launch
 
-class FirmaViewModel : ViewModel() {
+class FirmaViewModel(
+    private val repository: PasajeroRepository = PasajeroRepository()
+) : ViewModel() {
 
     var puntos by mutableStateOf<List<Offset?>>(emptyList())
         private set
@@ -63,7 +65,7 @@ class FirmaViewModel : ViewModel() {
             try {
                 // POST a Render: el pasajero queda registrado y firmado,
                 // visible para todos los dispositivos.
-                RetrofitPasajero.api.crear(
+                repository.crear(
                     pendiente.copy(
                         estadoConsentimiento = "Firmado",
                         firma = FirmaCodec.codificar(puntos)

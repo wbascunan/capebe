@@ -5,18 +5,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitAsignacion
-import com.example.capebe.data.api.RetrofitPasajero
-import com.example.capebe.data.api.RetrofitVuelo
-import com.example.capebe.model.AsignacionApiModel
+import com.example.capebe.data.repository.AsignacionRepository
+import com.example.capebe.data.repository.PasajeroRepository
+import com.example.capebe.data.repository.VueloRepository
 import com.example.capebe.model.AsignacionModel
 import com.example.capebe.model.PasajeroApiModel
 import com.example.capebe.model.VueloApiModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-class AsignacionViewModel : ViewModel() {
+class AsignacionViewModel(
+    private val pasajeroRepository: PasajeroRepository = PasajeroRepository(),
+    private val vueloRepository: VueloRepository = VueloRepository(),
+    private val asignacionRepository: AsignacionRepository = AsignacionRepository()
+) : ViewModel() {
 
     var uiState by mutableStateOf(AsignacionModel())
         private set
@@ -45,9 +49,9 @@ class AsignacionViewModel : ViewModel() {
 
         cargaJob = viewModelScope.launch {
             try {
-                val todos = RetrofitPasajero.api.listar()
-                val listaVuelos = RetrofitVuelo.api.listar()
-                val asignaciones = RetrofitAsignacion.api.listar()
+                val todos = pasajeroRepository.listar()
+                val listaVuelos = vueloRepository.listar()
+                val asignaciones = asignacionRepository.listar()
 
                 pasajeros = todos.filter { p ->
                     p.id != null && asignaciones.none { it.pasajeroId == p.id }
@@ -61,6 +65,8 @@ class AsignacionViewModel : ViewModel() {
 
                 errorConexion = null
                 datosCargados = true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 errorConexion = "Sin conexión. Reintentando..."
             }
@@ -101,12 +107,7 @@ class AsignacionViewModel : ViewModel() {
             try {
                 // POST a Render. El backend rechaza (400) si el pasajero
                 // ya fue asignado, incluso desde otro dispositivo.
-                RetrofitAsignacion.api.crear(
-                    AsignacionApiModel(
-                        pasajeroId = pasajeroId,
-                        vueloId = vueloId
-                    )
-                )
+                asignacionRepository.crear(pasajeroId, vueloId)
 
                 uiState = AsignacionModel()
                 onSuccess()

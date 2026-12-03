@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("org.jetbrains.kotlinx.kover") version "0.9.9"
+}
+
+// Datos de firma del APK release (keystore/mykeyApp.jks).
+// Las contraseñas se leen de keystore.properties (ver keystore.properties.example).
+val firma = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -20,11 +30,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (!firma.getProperty("storePassword").isNullOrBlank()) {
+            create("release") {
+                storeFile = rootProject.file(firma.getProperty("storeFile", "keystore/mykeyApp.jks"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias", "key0")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Optimizacion R8 desactivada: rompia clases de Kotlin y la app
+            // se cerraba al abrir (IllegalAccessError).
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
@@ -63,10 +86,34 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
+    testImplementation("io.mockk:mockk:1.14.5")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("androidx.arch.core:core-testing:2.2.0")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// Cobertura de pruebas unitarias (Kover): ViewModels y repositorios.
+// Reporte: ./gradlew :app:koverHtmlReportDebug
+// Verificación (mínimo 80 %): ./gradlew :app:koverVerifyDebug
+kover {
+    reports {
+        filters {
+            includes {
+                classes(
+                    "com.example.capebe.ui.viewmodel.*",
+                    "com.example.capebe.data.repository.*"
+                )
+            }
+        }
+        verify {
+            rule("Cobertura mínima de ViewModels y repositorios") {
+                minBound(80)
+            }
+        }
+    }
 }

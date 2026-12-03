@@ -7,12 +7,16 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.capebe.data.database.AppDatabase
+import com.example.capebe.data.repository.UsuarioRepository
 import com.example.capebe.data.local.entity.UsuarioEntity
 import com.example.capebe.model.RegisterModel
 import kotlinx.coroutines.launch
 import com.example.capebe.model.RolUsuario
 
-class RegisterViewModel : ViewModel() {
+// repositorio: se puede entregar uno de prueba; si no, usa Room.
+class RegisterViewModel(
+    private val repositorio: UsuarioRepository? = null
+) : ViewModel() {
 
     var uiState by mutableStateOf(RegisterModel())
         private set
@@ -71,32 +75,26 @@ class RegisterViewModel : ViewModel() {
 
         viewModelScope.launch {
 
-            val db = AppDatabase.getDatabase(context)
+            val repo = repositorio
+                ?: UsuarioRepository(AppDatabase.getDatabase(context).usuarioDao())
 
-            val existingUser =
-                db.usuarioDao().getUserByEmail(state.email)
-
-            if (existingUser != null) {
-
-                uiState = uiState.copy(
-                    errorMessage = "El correo ya está registrado."
-                )
-
-            } else {
-
-                val newUser = UsuarioEntity(
+            val registrado = repo.registrar(
+                UsuarioEntity(
                     name = state.name,
                     email = state.email,
                     password = state.password,
                     rol = rol.name
                 )
+            )
 
-                db.usuarioDao().registerUser(newUser)
-
+            if (!registrado) {
+                uiState = uiState.copy(
+                    errorMessage = "El correo ya está registrado."
+                )
+            } else {
                 uiState = uiState.copy(
                     errorMessage = null
                 )
-
                 onSuccess()
             }
         }

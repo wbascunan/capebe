@@ -2,6 +2,7 @@ package com.example.capebe.ui.navigation
 
 import androidx.compose.runtime.Composable
 import com.example.capebe.ui.screen.InvitadoScreen
+import com.example.capebe.ui.screen.ClimaScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -42,6 +43,7 @@ object Routes {
     const val PASAJEROS_LISTA = "pasajeros_lista"
     const val EDITAR_PASAJERO = "editar_pasajero"
     const val VUELOS_LISTA = "vuelos_lista"
+    const val CLIMA = "clima"
     const val INVITADO = "invitado"
 }
 
@@ -204,6 +206,9 @@ fun AppNavigation() {
                 onNavigateToCamara = {
                     navController.navigate(Routes.CAMARA)
                 },
+                onNavigateToClima = {
+                    navController.navigate(Routes.CLIMA)
+                },
                 onVolver = { navController.popBackStack() }
             )
         }
@@ -236,6 +241,12 @@ fun AppNavigation() {
         composable(Routes.CAMARA) {
             CamaraScreen(
                 onNavigateToVuelos = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.CLIMA) {
+            ClimaScreen(
+                onVolver = { navController.popBackStack() }
             )
         }
 

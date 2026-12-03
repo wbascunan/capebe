@@ -6,13 +6,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitVuelo
+import com.example.capebe.data.repository.VueloRepository
 import com.example.capebe.model.VueloApiModel
 import com.example.capebe.model.VueloModel
 import kotlinx.coroutines.launch
 import kotlin.math.round
 
-class VueloViewModel : ViewModel() {
+class VueloViewModel(
+    private val repository: VueloRepository = VueloRepository()
+) : ViewModel() {
 
     var uiState by mutableStateOf(VueloModel())
         private set
@@ -140,7 +142,7 @@ class VueloViewModel : ViewModel() {
             try {
                 // POST a Render: el vuelo queda visible en todos los
                 // dispositivos.
-                RetrofitVuelo.api.crear(
+                repository.crear(
                     VueloApiModel(
                         matricula = state.matricula.trim(),
                         modelo = state.modelo.trim(),

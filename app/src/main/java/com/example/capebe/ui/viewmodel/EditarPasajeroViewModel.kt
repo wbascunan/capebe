@@ -5,13 +5,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitPasajero
+import com.example.capebe.data.repository.PasajeroRepository
 import com.example.capebe.model.PasajeroApiModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-class EditarPasajeroViewModel : ViewModel() {
+class EditarPasajeroViewModel(
+    private val repository: PasajeroRepository = PasajeroRepository()
+) : ViewModel() {
 
     // Pasajero tal como esta en el servidor (conserva firma y estado).
     private var original: PasajeroApiModel? = null
@@ -39,7 +41,7 @@ class EditarPasajeroViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                val p = RetrofitPasajero.api.obtener(id)
+                val p = repository.obtener(id)
                 original = p
                 cedula = p.cedulaIdentidad
                 nombre = p.nombreCompleto
@@ -80,7 +82,7 @@ class EditarPasajeroViewModel : ViewModel() {
             try {
                 // PUT a Render: el cambio llega a todos los dispositivos.
                 // La firma no se reenvia; el servidor conserva la actual.
-                RetrofitPasajero.api.actualizar(
+                repository.actualizar(
                     id,
                     base.copy(
                         cedulaIdentidad = cedula.trim(),

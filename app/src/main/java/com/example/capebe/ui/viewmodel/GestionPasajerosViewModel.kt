@@ -5,14 +5,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitAsignacion
-import com.example.capebe.data.api.RetrofitPasajero
+import com.example.capebe.data.repository.AsignacionRepository
+import com.example.capebe.data.repository.PasajeroRepository
 import com.example.capebe.model.PasajeroApiModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class GestionPasajerosViewModel : ViewModel() {
+class GestionPasajerosViewModel(
+    private val pasajeroRepository: PasajeroRepository = PasajeroRepository(),
+    private val asignacionRepository: AsignacionRepository = AsignacionRepository()
+) : ViewModel() {
 
     var pasajeros by mutableStateOf<List<PasajeroApiModel>>(emptyList())
         private set
@@ -39,7 +42,7 @@ class GestionPasajerosViewModel : ViewModel() {
 
         cargaJob = viewModelScope.launch {
             try {
-                pasajeros = RetrofitPasajero.api.listar().sortedBy { it.id }
+                pasajeros = pasajeroRepository.listar()
                 errorMessage = null
                 consultaRealizada = true
             } catch (e: CancellationException) {
@@ -61,20 +64,17 @@ class GestionPasajerosViewModel : ViewModel() {
             try {
                 // Primero sus asignaciones, para no dejar vuelos con
                 // pasajeros que ya no existen.
-                RetrofitAsignacion.api.eliminarPorPasajero(id)
+                asignacionRepository.eliminarPorPasajero(id)
 
-                val respuesta = RetrofitPasajero.api.eliminar(id)
-
-                // 404: otro dispositivo ya lo habia eliminado.
-                if (respuesta.isSuccessful || respuesta.code() == 404) {
+                // También es exito si otro dispositivo ya lo habia eliminado.
+                if (pasajeroRepository.eliminar(id)) {
                     pasajeros = pasajeros.filter { it.id != id }
                     errorMessage = null
                     onExito()
+                    cargarPasajeros(forzar = true)
                 } else {
                     errorMessage = "No se pudo eliminar el pasajero."
                 }
-
-                cargarPasajeros(forzar = true)
 
             } catch (e: CancellationException) {
                 throw e

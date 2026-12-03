@@ -5,12 +5,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.api.RetrofitVuelo
+import com.example.capebe.data.repository.VueloRepository
 import com.example.capebe.model.VueloApiModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class GestionVuelosViewModel : ViewModel() {
+class GestionVuelosViewModel(
+    private val repository: VueloRepository = VueloRepository()
+) : ViewModel() {
 
     var vuelos by mutableStateOf<List<VueloApiModel>>(emptyList())
         private set
@@ -30,9 +33,11 @@ class GestionVuelosViewModel : ViewModel() {
 
         cargaJob = viewModelScope.launch {
             try {
-                vuelos = RetrofitVuelo.api.listar().sortedBy { it.id }
+                vuelos = repository.listar()
                 errorMessage = null
                 consultaRealizada = true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 errorMessage = "Sin conexión. Reintentando..."
             }

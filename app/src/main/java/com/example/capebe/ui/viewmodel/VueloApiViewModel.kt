@@ -5,14 +5,16 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
-import com.example.capebe.data.api.RetrofitVuelo
+import com.example.capebe.data.repository.VueloRepository
 import com.example.capebe.model.VueloApiModel
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class VueloApiViewModel : ViewModel() {
+class VueloApiViewModel(
+    private val repository: VueloRepository = VueloRepository()
+) : ViewModel() {
 
     private val _vuelos = MutableLiveData<List<VueloApiModel>>(emptyList())
     val vuelos: LiveData<List<VueloApiModel>> = _vuelos
@@ -40,7 +42,7 @@ class VueloApiViewModel : ViewModel() {
 
         cargaJob = viewModelScope.launch {
             try {
-                _vuelos.value = RetrofitVuelo.api.listar()
+                _vuelos.value = repository.listar()
 
                 // Solo limpiar errores de conexion, no los de un guardado.
                 if (errorDeCarga) {
@@ -64,7 +66,7 @@ class VueloApiViewModel : ViewModel() {
             errorDeCarga = false
 
             try {
-                RetrofitVuelo.api.crear(vuelo)
+                repository.crear(vuelo)
                 cargar(forzar = true)
                 onExito()
             } catch (e: Exception) {

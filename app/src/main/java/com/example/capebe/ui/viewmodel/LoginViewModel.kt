@@ -7,11 +7,15 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.capebe.data.database.AppDatabase
+import com.example.capebe.data.repository.UsuarioRepository
 import com.example.capebe.model.LoginModel
 import kotlinx.coroutines.launch
 import com.example.capebe.model.RolUsuario
 
-class LoginViewModel : ViewModel() {
+// repositorio: se puede entregar uno de prueba; si no, usa Room.
+class LoginViewModel(
+    private val repositorio: UsuarioRepository? = null
+) : ViewModel() {
 
     var uiState by mutableStateOf(LoginModel())
         private set
@@ -43,11 +47,12 @@ class LoginViewModel : ViewModel() {
 
         viewModelScope.launch {
 
-            val db = AppDatabase.getDatabase(context)
+            val repo = repositorio
+                ?: UsuarioRepository(AppDatabase.getDatabase(context).usuarioDao())
 
-            val user = db.usuarioDao().getUserByEmail(email)
+            val user = repo.autenticar(email, password)
 
-            if (user != null && user.password == password) {
+            if (user != null) {
 
                 // Validar el rol guardado en SQLite.
                 when (user.rol) {

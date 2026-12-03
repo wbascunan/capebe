@@ -12,6 +12,10 @@ CAPEBE centraliza el registro de pasajeros, consentimientos firmados, vuelos, as
 | Fabián Vera | `f2bi4n87` |
 | Bikenson Fenelus | `bikensonfenelus2006-alt` |
 
+## Planificación
+
+Tablero de Trello del proyecto: [CAPEBE – Evaluación 2](https://trello.com/invite/b/6ad021a9aa3bac9789330cca/ATTI8075c0a9c4231c18b59f2db6f6b1f7a07A7F491A/capebe-evaluacion-2)
+
 ## Funcionalidades
 
 ### Usuarios y roles
@@ -42,6 +46,10 @@ CAPEBE centraliza el registro de pasajeros, consentimientos firmados, vuelos, as
 
 ### Panel operacional
 - Total de pasajeros, consentimientos firmados, vuelos y asignaciones.
+
+### Clima en terreno (API externa)
+- Temperatura, viento, ráfagas y estado del cielo actuales en el lugar de operación (Santiago, Valparaíso, Concepción, La Serena o Puerto Montt).
+- Indicación referencial de condiciones para volar: favorables, con precaución o no recomendado, según viento, ráfagas y tormentas.
 
 ### Sincronización entre dispositivos
 - Pasajeros, vuelos y asignaciones se guardan en el servidor y se comparten entre todos los dispositivos.
@@ -82,15 +90,24 @@ CAPEBE centraliza el registro de pasajeros, consentimientos firmados, vuelos, as
 
 ### Externos
 
-La app no consume APIs de terceros. Usa recursos nativos del dispositivo: cámara, selector de imágenes del sistema, menú de compartir de Android y pantalla táctil para la firma.
+**Open-Meteo** — `https://api.open-meteo.com` (sin clave de acceso)
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/v1/forecast?latitude=…&longitude=…&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&timezone=auto` | Clima actual del lugar de operación |
+
+Se consume con Retrofit en un cliente propio (`RetrofitClima`), con su repositorio (`ClimaRepository`), ViewModel (`ClimaViewModel`) y pantalla (`ClimaScreen`), separado de los datos de los microservicios.
+
+Además, la app usa recursos nativos del dispositivo: cámara, selector de imágenes del sistema, menú de compartir de Android y pantalla táctil para la firma.
 
 ## Arquitectura y tecnologías
 
-**App móvil:** Kotlin, Jetpack Compose, Material Design 3, MVVM, Navigation Compose, corrutinas, Retrofit + Gson + OkHttp (consumo de los microservicios) y Room/SQLite (cuentas de usuario locales).
+**App móvil:** Kotlin, Jetpack Compose, Material Design 3, MVVM con repositorios, Navigation Compose, corrutinas, Retrofit + Gson + OkHttp (microservicios y API externa) y Room/SQLite (cuentas de usuario locales).
 
 Organización del código (`app/src/main/java/com/example/capebe`):
 
-- `data/api`: clientes Retrofit y endpoints de los microservicios.
+- `data/api`: clientes Retrofit de los microservicios y de la API externa de clima.
+- `data/repository`: repositorios; los ViewModels acceden a los datos solo a través de ellos.
 - `data/local` y `data/database`: Room para las cuentas de usuario.
 - `model`: modelos de datos de la app y de la API.
 - `ui/screen`: pantallas.
@@ -137,6 +154,26 @@ Requisitos: Java 21 y Docker.
 
 Pruebas unitarias: `./mvnw test` dentro de cada servicio.
 
+### Pruebas unitarias de la app
+
+Pruebas con **JUnit 4**, **MockK** y **kotlinx-coroutines-test** sobre los ViewModels y repositorios (`app/src/test`). Los repositorios se reemplazan por dobles de prueba (mocks), por lo que no se necesita conexión.
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+Cobertura con **Kover** (solo ViewModels y repositorios), con una regla que exige al menos 80 %:
+
+```bash
+./gradlew :app:koverVerifyDebug
+```
+
+```bash
+./gradlew :app:koverHtmlReportDebug
+```
+
+El reporte queda en `app/build/reports/kover/htmlDebug/index.html`. Resultado actual: 95 pruebas, 99,6 % de líneas y 83,6 % de ramas cubiertas.
+
 ### Instalar el APK
 
 1. Copiar el APK firmado al teléfono.
@@ -145,10 +182,17 @@ Pruebas unitarias: `./mvnw test` dentro de cada servicio.
 
 ## APK firmado y archivo .jks
 
-- **APK firmado:** `app/release/app-release.apk` (versión 1.0), firmado con APK Signature Scheme v2.
-- **Archivo .jks:** `mykeyApp.jks`. <!-- TODO: indicar dónde se entrega el .jks (ver nota). -->
+- **APK firmado:** `app/release/Capebe.apk` (versión 1.0), firmado con APK Signature Scheme v2.
+- **Archivo .jks:** `keystore/mykeyApp.jks` (alias `key0`).
+- **Configuración de firma:** `app/build.gradle.kts` (`signingConfigs.release`). Las contraseñas se leen de `keystore.properties` en la raíz del proyecto; la plantilla está en `keystore.properties.example`.
 
-> Por seguridad, el archivo `.jks` y sus contraseñas no se suben a este repositorio público: con ellos cualquiera podría firmar versiones falsas de la app. El `.jks` se entrega por separado. 
+Para generar el APK firmado:
+
+1. Copiar `keystore.properties.example` como `keystore.properties` y completar `storePassword` y `keyPassword`.
+2. Ejecutar `./gradlew :app:assembleRelease`.
+3. El APK queda en `app/build/outputs/apk/release/app-release.apk`.
+
+También se puede generar desde Android Studio: **Build → Generate Signed App Bundle / APK**, eligiendo `keystore/mykeyApp.jks`.
 
 ## Evidencia de trabajo colaborativo
 
@@ -182,5 +226,6 @@ Panel operacional (resumen)
          ├── Ver vuelos
          ├── Registrar vuelo
          ├── Asignar pasajero
-         └── Evidencia
+         ├── Evidencia
+         └── Clima en terreno
 ```
