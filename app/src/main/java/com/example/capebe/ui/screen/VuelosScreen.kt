@@ -2,148 +2,66 @@ package com.example.capebe.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Create
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
-import com.example.capebe.ui.components.InfoLine
-import com.example.capebe.ui.components.MenuGridTile
-import com.example.capebe.ui.components.PrimaryButton
-import com.example.capebe.ui.components.RefreshAction
+import com.example.capebe.ui.components.MenuTile
 import com.example.capebe.ui.components.ScreenContent
 import com.example.capebe.ui.components.ScreenTitle
-import com.example.capebe.ui.components.SectionCard
-import com.example.capebe.ui.components.SectionHeader
-import com.example.capebe.ui.viewmodel.GestionVuelosViewModel
-import kotlin.math.roundToInt
 
+// Menu de vuelos: ver, registrar, asignar pasajeros y evidencia.
 @Composable
 fun VuelosScreen(
+    onNavigateToListaVuelos: () -> Unit,
     onNavigateToRegistroVuelo: () -> Unit,
     onNavigateToAsignacion: () -> Unit,
-    onNavigateToOperador: () -> Unit,
     onNavigateToCamara: () -> Unit,
-    viewModel: GestionVuelosViewModel = viewModel()
+    onVolver: () -> Unit
 ) {
-    val context = LocalContext.current
-
     Scaffold(
-        topBar = {
-            Header(title = "VUELOS", onBack = onNavigateToOperador)
-        },
-        bottomBar = {
-            Footer()
-        }
+        topBar = { Header(title = "VUELOS", onBack = onVolver) },
+        bottomBar = { Footer() }
     ) { innerPadding ->
 
         ScreenContent(innerPadding) {
 
             ScreenTitle(
-                title = "Gestión de Vuelos",
-                subtitle = "Registra vuelos, asigna pasajeros y adjunta evidencia."
+                title = "Vuelos",
+                subtitle = "¿Qué quieres hacer?"
             )
 
-            PrimaryButton(
-                text = "Registrar Nuevo Vuelo",
-                icon = Icons.Filled.Add,
-                onClick = {
-                    onNavigateToRegistroVuelo()
-                }
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MenuGridTile(
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuTile(
                     icon = Icons.AutoMirrored.Filled.List,
-                    title = "Asignar",
-                    subtitle = "Pasajeros a un vuelo",
-                    onClick = {
-                        onNavigateToAsignacion()
-                    },
-                    modifier = Modifier.weight(1f)
+                    title = "Ver vuelos",
+                    subtitle = "Listado de vuelos registrados",
+                    onClick = onNavigateToListaVuelos
                 )
-                MenuGridTile(
+                MenuTile(
+                    icon = Icons.Filled.Add,
+                    title = "Registrar vuelo",
+                    subtitle = "Aeronave, piloto y horómetro",
+                    onClick = onNavigateToRegistroVuelo
+                )
+                MenuTile(
+                    icon = Icons.Filled.Person,
+                    title = "Asignar pasajero",
+                    subtitle = "Agregar un pasajero a un vuelo",
+                    onClick = onNavigateToAsignacion
+                )
+                MenuTile(
                     icon = Icons.Filled.Create,
                     title = "Evidencia",
                     subtitle = "Fotografía de la operación",
-                    onClick = {
-                        onNavigateToCamara()
-                    },
-                    modifier = Modifier.weight(1f)
+                    onClick = onNavigateToCamara
                 )
-            }
-
-            SectionHeader(
-                title = "Vuelos registrados",
-                subtitle = if (viewModel.consultaRealizada)
-                    "Total: ${viewModel.vuelos.size}" else null,
-                action = {
-                    RefreshAction(
-                        onClick = {
-                            viewModel.cargarVuelos(context)
-                        },
-                        text = if (viewModel.consultaRealizada) "Actualizar" else "Cargar"
-                    )
-                }
-            )
-
-            if (!viewModel.consultaRealizada) {
-
-                EmptyState("Carga los vuelos para ver el listado.")
-
-            } else if (viewModel.vuelos.isEmpty()) {
-
-                EmptyState("No hay vuelos registrados.")
-
-            } else {
-
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (vuelo in viewModel.vuelos) {
-
-                        val minutos =
-                            (vuelo.horasVueloConsumidas * 60)
-                                .roundToInt()
-
-                        val horasTexto =
-                            String.format(
-                                "%.2f",
-                                vuelo.horasVueloConsumidas
-                            )
-                                .trimEnd('0')
-                                .trimEnd('.', ',')
-
-                        SectionCard(
-                            title = vuelo.matricula,
-                            subtitle = vuelo.modelo
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                InfoLine("Piloto", vuelo.piloto)
-                                InfoLine("Tripulantes", "${vuelo.numeroTripulantes}")
-                                InfoLine(
-                                    "Horómetro",
-                                    "${vuelo.horometroInicial} → ${vuelo.horometroFinal}"
-                                )
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            InfoLine(
-                                "Tiempo de vuelo",
-                                "$horasTexto h · $minutos min",
-                                valueColor = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
             }
         }
     }

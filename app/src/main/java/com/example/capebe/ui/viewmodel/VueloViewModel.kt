@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.database.AppDatabase
-import com.example.capebe.data.local.entity.VueloEntity
+import com.example.capebe.data.api.RetrofitVuelo
+import com.example.capebe.model.VueloApiModel
 import com.example.capebe.model.VueloModel
 import kotlinx.coroutines.launch
 import kotlin.math.round
@@ -15,6 +15,9 @@ import kotlin.math.round
 class VueloViewModel : ViewModel() {
 
     var uiState by mutableStateOf(VueloModel())
+        private set
+
+    var guardando by mutableStateOf(false)
         private set
 
     fun onMatriculaChanged(matricula: String) {
@@ -129,27 +132,40 @@ class VueloViewModel : ViewModel() {
         val horasConsumidas =
             round(diferencia * 100) / 100
 
+        if (guardando) return
+
         viewModelScope.launch {
+            guardando = true
 
-            val db = AppDatabase.getDatabase(context)
+            try {
+                // POST a Render: el vuelo queda visible en todos los
+                // dispositivos.
+                RetrofitVuelo.api.crear(
+                    VueloApiModel(
+                        matricula = state.matricula.trim(),
+                        modelo = state.modelo.trim(),
+                        piloto = state.piloto.trim(),
+                        tripulantes = tripulantes,
+                        horometroInicial = horometroInicial,
+                        horometroFinal = horometroFinal,
+                        horasVueloConsumidas = horasConsumidas
+                    )
+                )
 
-            val nuevoVuelo = VueloEntity(
-                matricula = state.matricula,
-                modelo = state.modelo,
-                piloto = state.piloto,
-                numeroTripulantes = tripulantes,
-                horometroInicial = horometroInicial,
-                horometroFinal = horometroFinal,
-                horasVueloConsumidas = horasConsumidas
-            )
+                uiState = uiState.copy(
+                    errorMessage = null
+                )
 
-            db.vueloDao().registrarVuelo(nuevoVuelo)
+                onSuccess()
 
-            uiState = uiState.copy(
-                errorMessage = null
-            )
-
-            onSuccess()
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    errorMessage = "No se pudo guardar. " +
+                            "Revisa la conexión e intenta de nuevo."
+                )
+            } finally {
+                guardando = false
+            }
         }
     }
 }

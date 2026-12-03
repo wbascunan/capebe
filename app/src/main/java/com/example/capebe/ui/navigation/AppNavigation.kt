@@ -16,9 +16,11 @@ import com.example.capebe.ui.screen.RegistroVueloScreen
 import com.example.capebe.ui.screen.VuelosScreen
 import com.example.capebe.ui.screen.AsignacionScreen
 import com.example.capebe.ui.screen.CamaraScreen
-import com.example.capebe.ui.screen.PasajerosApiScreen
-import com.example.capebe.ui.screen.VuelosApiScreen
-import com.example.capebe.ui.screen.AsignacionesApiScreen
+import com.example.capebe.ui.screen.EditarPasajeroScreen
+import com.example.capebe.ui.screen.PasajerosListaScreen
+import com.example.capebe.ui.screen.VuelosListaScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.example.capebe.model.RolUsuario
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +39,9 @@ object Routes {
     const val CONSENTIMIENTO = "consentimiento"
     const val ASIGNACION = "asignacion"
     const val CAMARA = "camara"
-    const val PASAJEROS_API = "pasajeros_api"
-    const val VUELOS_API = "vuelos_api"
-    const val ASIGNACIONES_API = "asignaciones_api"
+    const val PASAJEROS_LISTA = "pasajeros_lista"
+    const val EDITAR_PASAJERO = "editar_pasajero"
+    const val VUELOS_LISTA = "vuelos_lista"
     const val INVITADO = "invitado"
 }
 
@@ -116,19 +118,8 @@ fun AppNavigation() {
                 onNavigateToPasajeros = {
                     navController.navigate(Routes.PASAJEROS)
                 },
-                onNavigateToPasajerosApi = {
-                    navController.navigate(Routes.PASAJEROS_API)
-                },
                 onNavigateToVuelos = {
                     navController.navigate(Routes.VUELOS)
-                },
-
-                onNavigateToVuelosApi = {
-                    navController.navigate(Routes.VUELOS_API)
-                },
-
-                onNavigateToAsignacionesApi = {
-                    navController.navigate(Routes.ASIGNACIONES_API)
                 },
                 onCerrarSesion = {
                     nombreUsuario = ""
@@ -139,20 +130,39 @@ fun AppNavigation() {
                         launchSingleTop = true
                     }
                 }
-
-
-                )
+            )
         }
 
+        // ---------- Pasajeros ----------
 
         composable(Routes.PASAJEROS) {
             PasajerosScreen(
+                onNavigateToListaPasajeros = {
+                    navController.navigate(Routes.PASAJEROS_LISTA)
+                },
                 onNavigateToRegistroPasajero = {
                     navController.navigate(Routes.REGISTRO_PASAJERO)
                 },
-                onNavigateToOperador = {
-                    navController.navigate(Routes.OPERADOR)
-                }
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.PASAJEROS_LISTA) {
+            PasajerosListaScreen(
+                onEditar = { id ->
+                    navController.navigate("${Routes.EDITAR_PASAJERO}/$id")
+                },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = "${Routes.EDITAR_PASAJERO}/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entrada ->
+            EditarPasajeroScreen(
+                pasajeroId = entrada.arguments?.getLong("id") ?: 0L,
+                onVolver = { navController.popBackStack() }
             )
         }
 
@@ -161,14 +171,30 @@ fun AppNavigation() {
                 onNavigateToConsentimiento = {
                     navController.navigate(Routes.CONSENTIMIENTO)
                 },
-                onNavigateToPasajeros = {
-                    navController.navigate(Routes.PASAJEROS)
-                }
+                onNavigateToPasajeros = { navController.popBackStack() }
             )
         }
 
+        composable(Routes.CONSENTIMIENTO) {
+            ConsentimientoScreen(
+                onNavigateToPasajeros = {
+                    // Tras firmar, mostrar el listado (sin volver al formulario).
+                    navController.navigate(Routes.PASAJEROS_LISTA) {
+                        popUpTo(Routes.PASAJEROS)
+                        launchSingleTop = true
+                    }
+                },
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        // ---------- Vuelos ----------
+
         composable(Routes.VUELOS) {
             VuelosScreen(
+                onNavigateToListaVuelos = {
+                    navController.navigate(Routes.VUELOS_LISTA)
+                },
                 onNavigateToRegistroVuelo = {
                     navController.navigate(Routes.REGISTRO_VUELO)
                 },
@@ -178,67 +204,41 @@ fun AppNavigation() {
                 onNavigateToCamara = {
                     navController.navigate(Routes.CAMARA)
                 },
-                onNavigateToOperador = {
-                    navController.navigate(Routes.OPERADOR)
-                }
+                onVolver = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.VUELOS_LISTA) {
+            VuelosListaScreen(
+                onVolver = { navController.popBackStack() }
             )
         }
 
         composable(Routes.REGISTRO_VUELO) {
             RegistroVueloScreen(
                 onNavigateToVuelos = {
-                    navController.navigate(Routes.VUELOS)
-                }
-            )
-        }
-
-        composable(Routes.CONSENTIMIENTO) {
-            ConsentimientoScreen(
-                onNavigateToPasajeros = {
-                    navController.navigate(Routes.PASAJEROS)
-                }
+                    // Tras registrar, mostrar el listado de vuelos.
+                    navController.navigate(Routes.VUELOS_LISTA) {
+                        popUpTo(Routes.VUELOS)
+                        launchSingleTop = true
+                    }
+                },
+                onVolver = { navController.popBackStack() }
             )
         }
 
         composable(Routes.ASIGNACION) {
             AsignacionScreen(
-                onNavigateToVuelos = {
-                    navController.navigate(Routes.VUELOS)
-                }
+                onNavigateToVuelos = { navController.popBackStack() }
             )
         }
 
         composable(Routes.CAMARA) {
             CamaraScreen(
-                onNavigateToVuelos = {
-                    navController.navigate(Routes.VUELOS)
-                }
+                onNavigateToVuelos = { navController.popBackStack() }
             )
         }
 
-        composable(Routes.PASAJEROS_API) {
-            PasajerosApiScreen(
-                onVolver = {
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        composable(Routes.VUELOS_API) {
-            VuelosApiScreen(
-                onVolver = {
-                    navController.popBackStack()
-                }
-            )
-        }
-
-        composable(Routes.ASIGNACIONES_API) {
-            AsignacionesApiScreen(
-                onVolver = {
-                    navController.popBackStack()
-                }
-            )
-        }
         composable(Routes.INVITADO) {
             InvitadoScreen(
                 nombreUsuario = nombreUsuario,

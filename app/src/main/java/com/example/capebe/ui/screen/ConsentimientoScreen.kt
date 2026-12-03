@@ -41,13 +41,14 @@ import com.example.capebe.ui.viewmodel.FirmaViewModel
 @Composable
 fun ConsentimientoScreen(
     onNavigateToPasajeros: () -> Unit,
+    onVolver: () -> Unit = onNavigateToPasajeros,
     viewModel: FirmaViewModel = viewModel()
 ) {
     val context = LocalContext.current
 
     Scaffold(
         topBar = {
-            Header(title = "CONSENTIMIENTO Y FIRMA", onBack = onNavigateToPasajeros)
+            Header(title = "CONSENTIMIENTO Y FIRMA", onBack = onVolver)
         },
         bottomBar = {
             Footer()
@@ -62,7 +63,8 @@ fun ConsentimientoScreen(
             )
 
             MessageBanner(
-                text = "El pasajero declara aceptar las condiciones del vuelo recreativo."
+                text = "El pasajero declara aceptar las condiciones del vuelo recreativo. " +
+                        "Al guardar la firma, el pasajero queda registrado."
             )
 
             SectionCard {
@@ -157,15 +159,16 @@ fun ConsentimientoScreen(
             }
 
             PrimaryButton(
-                text = "Guardar Firma",
+                text = if (viewModel.guardando) "Guardando..." else "Guardar Firma",
                 icon = Icons.Filled.Check,
+                enabled = !viewModel.guardando,
                 onClick = {
 
                     viewModel.guardarFirma(context) {
 
                         Toast.makeText(
                             context,
-                            "Consentimiento firmado correctamente.",
+                            "Pasajero registrado y consentimiento firmado.",
                             Toast.LENGTH_SHORT
                         ).show()
 

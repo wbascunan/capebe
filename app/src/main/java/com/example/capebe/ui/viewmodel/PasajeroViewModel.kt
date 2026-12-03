@@ -5,11 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.database.AppDatabase
-import com.example.capebe.data.local.entity.PasajeroEntity
+import com.example.capebe.model.PasajeroApiModel
 import com.example.capebe.model.PasajeroModel
-import kotlinx.coroutines.launch
+import com.example.capebe.model.PasajeroPendiente
 
 class PasajeroViewModel : ViewModel() {
 
@@ -81,25 +79,20 @@ class PasajeroViewModel : ViewModel() {
             return
         }
 
-        viewModelScope.launch {
+        // Los datos quedan pendientes y se envian a Render al firmar
+        // el consentimiento (el backend no permite editar un pasajero).
+        PasajeroPendiente.datos = PasajeroApiModel(
+            cedulaIdentidad = state.cedulaIdentidad.trim(),
+            nombreCompleto = state.nombreCompleto.trim(),
+            categoria = state.categoria,
+            peso = pesoPasajero,
+            estadoConsentimiento = "Pendiente"
+        )
 
-            val db = AppDatabase.getDatabase(context)
+        uiState = uiState.copy(
+            errorMessage = null
+        )
 
-            val nuevoPasajero = PasajeroEntity(
-                cedulaIdentidad = state.cedulaIdentidad,
-                nombreCompleto = state.nombreCompleto,
-                categoria = state.categoria,
-                peso = pesoPasajero,
-                estadoConsentimiento = "Pendiente"
-            )
-
-            db.pasajeroDao().registrarPasajero(nuevoPasajero)
-
-            uiState = uiState.copy(
-                errorMessage = null
-            )
-
-            onSuccess()
-        }
+        onSuccess()
     }
 }

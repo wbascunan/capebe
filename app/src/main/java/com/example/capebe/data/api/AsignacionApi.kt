@@ -1,7 +1,9 @@
 package com.example.capebe.data.api
 
 import com.example.capebe.model.AsignacionApiModel
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -21,4 +23,10 @@ interface AsignacionApi {
     suspend fun crear(
         @Body asignacion: AsignacionApiModel
     ): AsignacionApiModel
+
+    // Borra las asignaciones de un pasajero (al eliminarlo).
+    @DELETE("api/asignaciones/pasajero/{pasajeroId}")
+    suspend fun eliminarPorPasajero(
+        @Path("pasajeroId") pasajeroId: Long
+    ): Response<Unit>
 }

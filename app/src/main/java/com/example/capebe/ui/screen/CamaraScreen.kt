@@ -98,7 +98,7 @@ fun CamaraScreen(
 
             SectionCard(
                 title = "Agregar evidencia",
-                subtitle = "Toma una fotografía o elige una imagen del dispositivo."
+                subtitle = "Toma una fotografía o elige una de la galería."
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PrimaryButton(

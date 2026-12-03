@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
+import com.example.capebe.ui.components.AutoRefresh
 import com.example.capebe.ui.components.Header
 import com.example.capebe.ui.components.InfoLine
 import com.example.capebe.ui.components.MessageBanner
@@ -43,10 +44,8 @@ fun InvitadoScreen(
     val vuelos by vm.vuelos.observeAsState(emptyList())
     val error by vm.error.observeAsState()
     val context = LocalContext.current
-    // Consultar vuelos al entrar como invitado.
-    LaunchedEffect(Unit) {
-        vm.cargar()
-    }
+    // Consultar vuelos y refrescarlos cada 5 s.
+    AutoRefresh { vm.cargar() }
 
     Scaffold(
         topBar = { Header(title = "CAPEBE") },
@@ -69,8 +68,7 @@ fun InvitadoScreen(
 
             SectionHeader(
                 title = "Vuelos disponibles",
-                subtitle = "${vuelos.size} vuelos para consulta",
-                action = { RefreshAction(onClick = { vm.cargar() }) }
+                subtitle = "${vuelos.size} vuelos para consulta"
             )
 
             if (error != null) {

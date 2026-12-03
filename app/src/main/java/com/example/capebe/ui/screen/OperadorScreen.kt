@@ -26,10 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.capebe.ui.components.AutoRefresh
 import com.example.capebe.ui.components.EmptyState
+import com.example.capebe.ui.components.MessageBanner
+import com.example.capebe.ui.components.MessageType
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
 import com.example.capebe.ui.components.MenuGridTile
@@ -45,15 +47,13 @@ import com.example.capebe.ui.viewmodel.ResumenOperacionalViewModel
 @Composable
 fun OperadorScreen(
     onNavigateToPasajeros: () -> Unit,
-    onNavigateToPasajerosApi: () -> Unit,
     onNavigateToVuelos: () -> Unit,
-    onNavigateToVuelosApi: () -> Unit,
-    onNavigateToAsignacionesApi: () -> Unit,
     onCerrarSesion: () -> Unit,
     nombreUsuario: String,
     viewModel: ResumenOperacionalViewModel = viewModel()
 ){
-    val context = LocalContext.current
+    // Resumen con los datos compartidos de Render, cada 5 s.
+    AutoRefresh { viewModel.cargarResumen() }
 
     Scaffold(
         topBar = {
@@ -75,15 +75,11 @@ fun OperadorScreen(
             )
 
             // Resumen de la jornada.
-            SectionHeader(
-                title = "Resumen de la jornada",
-                action = {
-                    RefreshAction(
-                        onClick = { viewModel.cargarResumen(context) },
-                        text = if (viewModel.resumenCargado) "Actualizar" else "Cargar"
-                    )
-                }
-            )
+            SectionHeader(title = "Resumen de la jornada")
+
+            viewModel.errorMessage?.let {
+                MessageBanner(text = it, type = MessageType.Error)
+            }
 
             if (viewModel.resumenCargado) {
 
@@ -120,62 +116,30 @@ fun OperadorScreen(
                     }
                 }
             } else {
-                EmptyState("Carga el resumen para ver el estado actual de la operación.")
+                EmptyState("Cargando resumen de la operación...")
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Operación local en el dispositivo.
-            SectionHeader(
-                title = "Operación en terreno",
-                subtitle = "Registros guardados en el dispositivo"
-            )
+            SectionHeader(title = "Menú")
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MenuGridTile(
                     icon = Icons.Filled.Person,
                     title = "Pasajeros",
-                    subtitle = "Registro y consentimiento",
+                    subtitle = "Ver, registrar y editar",
                     onClick = onNavigateToPasajeros,
                     modifier = Modifier.weight(1f)
                 )
                 MenuGridTile(
                     icon = Icons.AutoMirrored.Filled.Send,
                     title = "Vuelos",
-                    subtitle = "Vuelos, asignación y evidencia",
+                    subtitle = "Ver, registrar y asignar",
                     onClick = onNavigateToVuelos,
                     modifier = Modifier.weight(1f)
                 )
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Datos en PostgreSQL mediante Retrofit.
-            SectionHeader(
-                title = "Base de datos central",
-                subtitle = "Conectado a Spring Boot y PostgreSQL"
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                MenuTile(
-                    icon = Icons.Filled.AccountCircle,
-                    title = "Pasajeros",
-                    subtitle = "Registrar y consultar pasajeros",
-                    onClick = onNavigateToPasajerosApi
-                )
-                MenuTile(
-                    icon = Icons.Filled.Place,
-                    title = "Vuelos",
-                    subtitle = "Registrar y consultar vuelos",
-                    onClick = onNavigateToVuelosApi
-                )
-                MenuTile(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    title = "Asignaciones",
-                    subtitle = "Asignar pasajeros a vuelos",
-                    onClick = onNavigateToAsignacionesApi
-                )
-            }
         }
     }
 }

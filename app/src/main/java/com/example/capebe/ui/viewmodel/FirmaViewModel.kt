@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.database.AppDatabase
+import com.example.capebe.data.api.RetrofitPasajero
+import com.example.capebe.model.FirmaCodec
+import com.example.capebe.model.PasajeroPendiente
 import kotlinx.coroutines.launch
 
 class FirmaViewModel : ViewModel() {
@@ -16,6 +18,9 @@ class FirmaViewModel : ViewModel() {
         private set
 
     var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    var guardando by mutableStateOf(false)
         private set
 
     fun agregarPunto(punto: Offset) {
@@ -42,35 +47,37 @@ class FirmaViewModel : ViewModel() {
             return
         }
 
+        val pendiente = PasajeroPendiente.datos
+
+        if (pendiente == null) {
+            errorMessage = "Primero registra los datos del pasajero."
+            return
+        }
+
+        if (guardando) return
+
         viewModelScope.launch {
+            guardando = true
+            errorMessage = null
 
-            val db = AppDatabase.getDatabase(context)
-
-            val pasajero = db.pasajeroDao().obtenerUltimoPasajero()
-
-            if (pasajero == null) {
-
-                errorMessage = "No se encontró un pasajero registrado."
-
-            } else {
-
-                val firmaTexto = puntos.joinToString(";") { punto ->
-
-                    if (punto == null) {
-                        "|"
-                    } else {
-                        "${punto.x},${punto.y}"
-                    }
-                }
-
-                db.pasajeroDao().firmarConsentimiento(
-                    pasajero.id,
-                    firmaTexto
+            try {
+                // POST a Render: el pasajero queda registrado y firmado,
+                // visible para todos los dispositivos.
+                RetrofitPasajero.api.crear(
+                    pendiente.copy(
+                        estadoConsentimiento = "Firmado",
+                        firma = FirmaCodec.codificar(puntos)
+                    )
                 )
 
-                errorMessage = null
-
+                PasajeroPendiente.datos = null
                 onSuccess()
+
+            } catch (e: Exception) {
+                errorMessage = "No se pudo guardar. " +
+                        "Revisa la conexión e intenta de nuevo."
+            } finally {
+                guardando = false
             }
         }
     }

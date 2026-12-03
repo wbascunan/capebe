@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.capebe.data.api.RetrofitVuelo
 import com.example.capebe.model.VueloApiModel
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class VueloApiViewModel : ViewModel() {
@@ -21,14 +23,35 @@ class VueloApiViewModel : ViewModel() {
     private val _guardando = MutableLiveData(false)
     val guardando: LiveData<Boolean> = _guardando
 
+    // Consulta en curso (evita repetirla si el refresco llega antes).
+    private var cargaJob: Job? = null
+
+    // true si el error visible vino de una consulta (GET) y no de un guardado.
+    private var errorDeCarga = false
+
     // GET: cargar vuelos desde PostgreSQL.
-    fun cargar() {
-        viewModelScope.launch {
+    // Se llama al abrir la pantalla y cada pocos segundos (AutoRefresh).
+    // forzar = true reinicia la consulta (por ejemplo, despues de guardar).
+    fun cargar(forzar: Boolean = false) {
+        if (cargaJob?.isActive == true) {
+            if (!forzar) return
+            cargaJob?.cancel()
+        }
+
+        cargaJob = viewModelScope.launch {
             try {
-                _error.value = null
                 _vuelos.value = RetrofitVuelo.api.listar()
+
+                // Solo limpiar errores de conexion, no los de un guardado.
+                if (errorDeCarga) {
+                    _error.value = null
+                    errorDeCarga = false
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _error.value = e.message ?: "Error al cargar vuelos"
+                errorDeCarga = true
             }
         }
     }
@@ -38,10 +61,11 @@ class VueloApiViewModel : ViewModel() {
         viewModelScope.launch {
             _guardando.value = true
             _error.value = null
+            errorDeCarga = false
 
             try {
                 RetrofitVuelo.api.crear(vuelo)
-                cargar()
+                cargar(forzar = true)
                 onExito()
             } catch (e: Exception) {
                 _error.value = e.message ?: "Error al guardar vuelo"

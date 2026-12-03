@@ -29,6 +29,7 @@ import kotlin.math.roundToInt
 @Composable
 fun RegistroVueloScreen(
     onNavigateToVuelos: () -> Unit,
+    onVolver: () -> Unit = onNavigateToVuelos,
     viewModel: VueloViewModel = viewModel()
 ) {
     val state = viewModel.uiState
@@ -46,7 +47,7 @@ fun RegistroVueloScreen(
 
     Scaffold(
         topBar = {
-            Header(title = "REGISTRAR VUELO", onBack = onNavigateToVuelos)
+            Header(title = "REGISTRAR VUELO", onBack = onVolver)
         },
         bottomBar = {
             Footer()
@@ -192,7 +193,8 @@ fun RegistroVueloScreen(
             }
 
             PrimaryButton(
-                text = "Registrar Vuelo",
+                text = if (viewModel.guardando) "Guardando..." else "Registrar Vuelo",
+                enabled = !viewModel.guardando,
                 onClick = {
 
                     viewModel.onRegistrarClick(context) {

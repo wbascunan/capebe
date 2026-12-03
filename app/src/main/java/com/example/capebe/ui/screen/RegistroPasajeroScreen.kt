@@ -141,7 +141,7 @@ fun RegistroPasajeroScreen(
 
                         Toast.makeText(
                             context,
-                            "Pasajero registrado correctamente.",
+                            "Datos listos. Falta la firma del pasajero.",
                             Toast.LENGTH_SHORT
                         ).show()
 

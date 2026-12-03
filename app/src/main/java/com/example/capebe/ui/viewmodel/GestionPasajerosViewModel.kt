@@ -1,32 +1,88 @@
 package com.example.capebe.ui.viewmodel
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.capebe.data.database.AppDatabase
-import com.example.capebe.data.local.entity.PasajeroEntity
+import com.example.capebe.data.api.RetrofitAsignacion
+import com.example.capebe.data.api.RetrofitPasajero
+import com.example.capebe.model.PasajeroApiModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class GestionPasajerosViewModel : ViewModel() {
 
-    var pasajeros by mutableStateOf<List<PasajeroEntity>>(emptyList())
+    var pasajeros by mutableStateOf<List<PasajeroApiModel>>(emptyList())
         private set
 
     var consultaRealizada by mutableStateOf(false)
         private set
 
-    fun cargarPasajeros(context: Context) {
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    // Id del pasajero que se esta eliminando (para deshabilitar el boton).
+    var eliminandoId by mutableStateOf<Long?>(null)
+        private set
+
+    private var cargaJob: Job? = null
+
+    // GET a Render: pasajeros compartidos por todos los dispositivos.
+    // Se llama al abrir la pantalla y cada pocos segundos (AutoRefresh).
+    fun cargarPasajeros(forzar: Boolean = false) {
+        if (cargaJob?.isActive == true) {
+            if (!forzar) return
+            cargaJob?.cancel()
+        }
+
+        cargaJob = viewModelScope.launch {
+            try {
+                pasajeros = RetrofitPasajero.api.listar().sortedBy { it.id }
+                errorMessage = null
+                consultaRealizada = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorMessage = "Sin conexión. Reintentando..."
+            }
+        }
+    }
+
+    // Elimina el pasajero y sus asignaciones en todos los dispositivos.
+    fun eliminar(pasajero: PasajeroApiModel, onExito: () -> Unit) {
+        val id = pasajero.id ?: return
+        if (eliminandoId != null) return
 
         viewModelScope.launch {
+            eliminandoId = id
 
-            val db = AppDatabase.getDatabase(context)
+            try {
+                // Primero sus asignaciones, para no dejar vuelos con
+                // pasajeros que ya no existen.
+                RetrofitAsignacion.api.eliminarPorPasajero(id)
 
-            pasajeros = db.pasajeroDao().obtenerPasajeros()
+                val respuesta = RetrofitPasajero.api.eliminar(id)
 
-            consultaRealizada = true
+                // 404: otro dispositivo ya lo habia eliminado.
+                if (respuesta.isSuccessful || respuesta.code() == 404) {
+                    pasajeros = pasajeros.filter { it.id != id }
+                    errorMessage = null
+                    onExito()
+                } else {
+                    errorMessage = "No se pudo eliminar el pasajero."
+                }
+
+                cargarPasajeros(forzar = true)
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorMessage = "No se pudo eliminar. Revisa la conexión."
+            } finally {
+                eliminandoId = null
+            }
         }
     }
 }

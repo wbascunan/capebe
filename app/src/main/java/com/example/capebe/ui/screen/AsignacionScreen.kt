@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.capebe.ui.components.AutoRefresh
 import com.example.capebe.ui.components.EmptyState
 import com.example.capebe.ui.components.Footer
 import com.example.capebe.ui.components.Header
@@ -31,6 +32,10 @@ fun AsignacionScreen(
     viewModel: AsignacionViewModel = viewModel()
 ) {
     val context = LocalContext.current
+
+    // Datos compartidos en Render, refrescados cada 5 s.
+    AutoRefresh { viewModel.cargarDatos() }
+
     val state = viewModel.uiState
 
     val pasajeroSeleccionado =
@@ -59,39 +64,33 @@ fun AsignacionScreen(
                 subtitle = "Selecciona el pasajero y el vuelo al que será asignado."
             )
 
-            SectionHeader(
-                title = "Datos disponibles",
-                action = {
-                    RefreshAction(
-                        onClick = {
-                            viewModel.cargarDatos(context)
-                        },
-                        text = if (viewModel.datosCargados) "Actualizar" else "Cargar"
-                    )
-                }
-            )
+            viewModel.errorConexion?.let {
+                MessageBanner(text = it, type = MessageType.Error)
+            }
 
             if (!viewModel.datosCargados) {
-                EmptyState("Carga los pasajeros y vuelos para comenzar.")
+                EmptyState("Cargando pasajeros y vuelos...")
             }
 
             if (viewModel.datosCargados) {
 
                 SectionCard(
                     title = "1. Selecciona un pasajero",
-                    subtitle = "Elige quién participará en el vuelo."
+                    subtitle = "Solo se muestran pasajeros sin vuelo asignado."
                 ) {
                     if (viewModel.pasajeros.isEmpty()) {
-                        EmptyState("No hay pasajeros registrados.")
+                        EmptyState("No hay pasajeros pendientes de asignación.")
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (pasajero in viewModel.pasajeros) {
+                                val pasajeroId = pasajero.id ?: continue
                                 SelectableOption(
                                     title = pasajero.nombreCompleto,
-                                    selected = state.pasajeroId == pasajero.id,
+                                    subtitle = "Cédula: ${pasajero.cedulaIdentidad}",
+                                    selected = state.pasajeroId == pasajeroId,
                                     onClick = {
                                         viewModel.seleccionarPasajero(
-                                            pasajero.id
+                                            pasajeroId
                                         )
                                     }
                                 )
@@ -109,13 +108,14 @@ fun AsignacionScreen(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (vuelo in viewModel.vuelos) {
+                                val vueloId = vuelo.id ?: continue
                                 SelectableOption(
                                     title = "${vuelo.matricula} · ${vuelo.modelo}",
                                     subtitle = "Piloto: ${vuelo.piloto}",
-                                    selected = state.vueloId == vuelo.id,
+                                    selected = state.vueloId == vueloId,
                                     onClick = {
                                         viewModel.seleccionarVuelo(
-                                            vuelo.id
+                                            vueloId
                                         )
                                     }
                                 )
@@ -153,11 +153,12 @@ fun AsignacionScreen(
             }
 
             PrimaryButton(
-                text = "Confirmar Asignación",
+                text = if (viewModel.guardando) "Guardando..." else "Confirmar Asignación",
                 icon = Icons.Filled.Check,
+                enabled = !viewModel.guardando,
                 onClick = {
 
-                    viewModel.registrarAsignacion(context) {
+                    viewModel.registrarAsignacion {
 
                         Toast.makeText(
                             context,
